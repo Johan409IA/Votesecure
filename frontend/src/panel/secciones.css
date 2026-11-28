@@ -1,0 +1,144 @@
+/* Estilos propios de feature/panel-secciones (prefijo .secciones-).
+   Todo lo general vive en panel.css (de Navarro): no editarlo. */
+
+.secciones-volver {
+  align-self: flex-start;
+  margin-bottom: 1rem;
+}
+
+.secciones-acciones-cabecera {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.secciones-codigo {
+  padding: 0.2rem 0.6rem;
+  border-radius: 8px;
+  background: var(--p-gris-suave, #EEF1F7);
+  color: var(--p-tinta, #0B1B3B);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+}
+
+/* Pestañas del detalle de sección */
+.secciones-pestañas { margin-bottom: 1.2rem; }
+
+.secciones-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.secciones-tab-acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.secciones-tarjeta-buscador {
+  padding: 1.1rem 1.3rem;
+}
+
+.secciones-ayuda {
+  margin: 0;
+  color: var(--p-gris, #5B6578);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+/* Buscador de personas (matricular / asignar) */
+.secciones-buscador {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.secciones-buscando,
+.secciones-sin-resultados {
+  margin: 0;
+  color: var(--p-gris, #5B6578);
+  font-size: 0.92rem;
+}
+
+.secciones-resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--p-borde, #E3E6EF);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.secciones-resultados li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--p-borde, #E3E6EF);
+  background: #fff;
+}
+
+.secciones-resultados li:last-child { border-bottom: none; }
+.secciones-resultados li:hover { background: #F7F9FD; }
+
+/* Modal de nueva sección: campos */
+.secciones-campos {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.3rem;
+}
+
+.secciones-campo {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+}
+
+.secciones-campo span {
+  color: var(--p-gris, #5B6578);
+  font-weight: 700;
+}
+
+.secciones-campo input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #D9DEEA;
+  border-radius: 10px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--p-tinta, #0B1B3B);
+}
+
+.secciones-campo input:disabled { opacity: 0.6; }
+.secciones-campo input:focus {
+  outline: 2px solid rgba(200, 16, 46, 0.25);
+  border-color: var(--p-rojo, #C8102E);
+}
+
+/* Bloque de asignaciones (admin) */
+.secciones-admin {
+  margin-top: 2rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--p-borde, #E3E6EF);
+}
+
+.secciones-admin-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.secciones-admin-cabecera h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+@media (max-width: 720px) {
+  .secciones-acciones-cabecera { justify-content: flex-start; }
+}
