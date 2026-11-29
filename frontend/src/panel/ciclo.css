@@ -1,0 +1,73 @@
+.ciclo-bloque { margin-bottom: 1.5rem; }
+.ciclo-bloque h2 { margin: 0 0 0.3rem; font-family: inherit; font-size: 1.3rem; font-weight: 800; }
+.ciclo-bloque h3 { margin: 0; font-family: inherit; font-size: 1.1rem; font-weight: 800; }
+.ciclo-texto { margin: 0 0 1rem; color: var(--p-gris); line-height: 1.5; }
+.ciclo-bloque .panel-aviso { margin-bottom: 1rem; }
+.ciclo-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.ciclo-cabecera h2 { margin: 0; }
+
+/* Etapas: borrador → programada → activa → cerrada */
+.ciclo-pasos { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.8rem 0 1.2rem; }
+.ciclo-paso {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.4rem 0.9rem; border-radius: 999px;
+  background: var(--p-fondo-suave); color: var(--p-gris);
+  font-size: 0.92rem; font-weight: 700;
+}
+.ciclo-paso.hecho { background: var(--p-verde-suave); color: var(--p-verde); }
+.ciclo-paso.actual { background: var(--p-rojo); color: #fff; }
+.ciclo-paso.cancelada { background: #FDECEE; color: #8A0F22; }
+.ciclo-paso-sep { color: #B8C0D2; font-weight: 700; }
+
+.ciclo-acciones { display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: center; }
+
+/* Diálogos (usan .panel-modal-fondo y .panel-modal del panel) */
+.panel-modal.ciclo-modal-ancho { max-width: 680px; }
+.ciclo-campo { display: grid; gap: 0.4rem; margin-bottom: 1rem; }
+.ciclo-campo label { font-weight: 700; font-size: 0.98rem; }
+.ciclo-campo small { color: var(--p-gris); font-size: 0.88rem; }
+.ciclo-campo input,
+.ciclo-campo textarea {
+  width: 100%; box-sizing: border-box; padding: 0.7rem 1rem;
+  border: 1.5px solid var(--p-borde); border-radius: 12px;
+  background: #fff; color: var(--p-tinta); font: inherit;
+}
+.ciclo-campo input { height: 48px; padding-block: 0; }
+.ciclo-campo textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
+.ciclo-campo input:focus,
+.ciclo-campo textarea:focus { outline: none; border-color: var(--p-rojo); box-shadow: 0 0 0 4px rgba(200, 16, 46, 0.1); }
+.ciclo-contador { justify-self: end; color: var(--p-gris); font-size: 0.85rem; }
+.ciclo-contador.mal { color: var(--p-rojo); font-weight: 700; }
+.ciclo-fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+
+/* Pestaña Evaluaciones */
+.ciclo-delegado { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+.ciclo-delegado small { display: block; color: var(--p-gris); font-size: 0.9rem; }
+.ciclo-delegado h2 { margin: 0.1rem 0; }
+.ciclo-delegado span { color: var(--p-gris); font-size: 0.95rem; }
+
+.ciclo-periodos { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.8rem; }
+.ciclo-periodo {
+  display: grid; gap: 0.35rem; padding: 1rem 1.2rem;
+  border: 1px solid var(--p-borde); border-radius: 14px; background: #fff;
+}
+.ciclo-periodo-cab { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+.ciclo-periodo-cab strong { font-size: 1.05rem; }
+.ciclo-periodo-fechas { color: var(--p-gris); font-size: 0.95rem; }
+.ciclo-periodo-texto { margin: 0.2rem 0 0; color: var(--p-tinta); line-height: 1.45; white-space: pre-line; }
+
+/* Resumen */
+.ciclo-resumen-periodo { margin-bottom: 1.2rem; }
+.ciclo-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; margin-top: 1rem; }
+.ciclo-columna { padding: 1rem 1.2rem; border: 1px solid var(--p-borde); border-radius: 14px; background: #FAFBFD; }
+.ciclo-columna-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.ciclo-columna-titulo strong { font-size: 1.05rem; }
+.ciclo-columna-titulo span { color: var(--p-gris); font-size: 0.9rem; }
+.ciclo-nota { margin: 0.3rem 0 0.6rem; font-size: 2rem; font-weight: 800; color: var(--p-tinta); }
+.ciclo-nota small { font-size: 0.95rem; color: var(--p-gris); font-weight: 600; }
+.ciclo-comentarios { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.ciclo-comentarios li { padding: 0.7rem 0.9rem; background: #fff; border: 1px solid #EEF1F7; border-radius: 10px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.ciclo-comentarios li b { display: inline-block; margin-right: 0.4rem; color: var(--p-rojo); }
+.ciclo-sin-comentarios { margin: 0; color: #9AA3B5; font-size: 0.95rem; }
+.ciclo-ver-mas { margin-top: 0.6rem; }
+.ciclo-anonimo { margin: 0 0 1rem; color: var(--p-gris); font-size: 0.92rem; }
