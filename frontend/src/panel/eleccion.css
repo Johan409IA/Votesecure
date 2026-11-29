@@ -1,0 +1,46 @@
+/* Estilos propios de la configuración electoral (Elton). Prefijo .elec- para no chocar. */
+
+.elec-formulario { display: grid; gap: 1.1rem; max-width: 640px; }
+.elec-campo { display: grid; gap: 0.4rem; }
+.elec-campo label { font-weight: 700; font-size: 0.98rem; }
+.elec-campo small { color: var(--p-gris); font-size: 0.88rem; }
+.elec-campo input {
+  height: 48px;
+  padding: 0 1rem;
+  border: 1.5px solid var(--p-borde);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--p-tinta);
+  font: inherit;
+}
+.elec-campo input:focus { outline: none; border-color: var(--p-rojo); box-shadow: 0 0 0 4px rgba(200, 16, 46, 0.1); }
+.elec-fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.1rem; }
+.elec-acciones { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+
+.elec-volver { display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: 1rem; color: var(--p-gris); text-decoration: none; font-weight: 600; }
+.elec-volver:hover { color: var(--p-rojo); }
+
+.elec-titulo { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.elec-bloque { margin-bottom: 1.5rem; }
+.elec-bloque h2 { margin: 0 0 0.3rem; font-family: inherit; font-size: 1.3rem; font-weight: 800; }
+.elec-bloque > p { margin: 0 0 1rem; color: var(--p-gris); font-size: 0.98rem; }
+.elec-bloque-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.4rem; }
+.elec-bloque-cabecera h2 { margin: 0; }
+
+.elec-agregar { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.elec-agregar .panel-select { flex: 1; min-width: 240px; width: auto; }
+
+.elec-lista { list-style: none; margin: 0; padding: 0; }
+.elec-lista li { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 0; border-bottom: 1px solid #EEF1F7; flex-wrap: wrap; }
+.elec-lista li:last-child { border-bottom: none; }
+.elec-lista .panel-persona { flex: 1; min-width: 220px; }
+
+.elec-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 0; }
+.elec-datos div { display: grid; gap: 0.15rem; }
+.elec-datos dt { color: var(--p-gris); font-size: 0.9rem; }
+.elec-datos dd { margin: 0; font-weight: 700; }
+
+.elec-fila-clic { cursor: pointer; }
+.elec-enlace-fila { color: inherit; text-decoration: none; }
+.elec-enlace-fila strong { display: block; }
+.elec-enlace-fila span { color: var(--p-gris); font-size: 0.92rem; }
