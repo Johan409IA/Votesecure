@@ -4,7 +4,7 @@
 
 **Elecciones académicas ordenadas, confidenciales y verificables**
 
-![Estado](https://img.shields.io/badge/estado-en%20desarrollo-orange?style=for-the-badge)
+![Estado](https://img.shields.io/badge/estado-terminado%20y%20en%20producci%C3%B3n-brightgreen?style=for-the-badge)
 ![Arquitectura](https://img.shields.io/badge/arquitectura-por%20capas-blue?style=for-the-badge)
 ![Equipo](https://img.shields.io/badge/equipo-5%20integrantes-green?style=for-the-badge)
 
@@ -12,80 +12,167 @@
 
 ---
 
-VoteSecure es una aplicación para organizar y desarrollar procesos electorales académicos de manera ordenada, confidencial y verificable. Permite gestionar elecciones vinculadas a cursos y secciones, facilitar la participación de estudiantes habilitados y consultar sus resultados.
+VoteSecure es una aplicación para organizar y desarrollar procesos electorales académicos de manera ordenada, confidencial y verificable. Permite elegir al **delegado de cada sección** mediante votación electrónica —con voto anónimo, único e irrevocable—, publicar resultados en vivo durante la clase, proclamar al ganador y **evaluar su desempeño** durante el ciclo. Sustituye el conteo a mano alzada por un proceso auditable de punta a punta.
+
+
 
 ## Tabla de contenido
 
-- [¿Qué permite hacer?](#qué-permite-hacer)
+- [Funcionalidades](#funcionalidades)
+- [Tecnologías](#tecnologías)
 - [Arquitectura por capas](#arquitectura-por-capas)
+- [Cómo ejecutar el proyecto](#cómo-ejecutar-el-proyecto)
+- [Despliegue](#despliegue)
+- [Documentación](#documentación)
 - [Principios del proyecto](#principios-del-proyecto)
 - [Integrantes](#integrantes)
 
 ---
 
-## ¿Qué permite hacer?
+## Funcionalidades
 
-- Gestionar elecciones y sus candidaturas dentro del contexto académico correspondiente.
-- Organizar la participación de las personas habilitadas para cada elección.
-- Registrar la participación de forma que se preserve la confidencialidad del voto.
-- Consultar y difundir resultados agregados durante el proceso electoral, sin exponer la identidad de quienes votaron.
-- Mantener un registro de los eventos relevantes para favorecer la trazabilidad del proceso.
-- Realizar evaluaciones de delegados por parte de estudiantes y docentes, de acuerdo con el periodo y la sección correspondiente.
+El sistema define **tres roles** con permisos distintos (derivados del correo institucional):
+
+**Estudiante — participa**
+
+- Registrarse con correo institucional y verificarlo por correo electrónico.
+- Unirse a una sección con su código de aula (`SEC-XXXX`).
+- Ver sus secciones y las elecciones activas de cada una.
+- **Votar**: un voto anónimo, atómico e irrevocable, solo si figura en el padrón habilitado.
+- Ver **resultados en vivo** durante la votación y los finales al cierre.
+- **Evaluar al delegado** (nota 1–10 + comentario opcional) en cada periodo de evaluación.
+
+**Docente — organiza y dirige** (sobre sus secciones)
+
+- Crear secciones y bloquear inscripciones.
+- Crear elecciones (principales, de desempate o repetición) con candidaturas y padrón de votantes.
+- Gestionar el ciclo electoral completo: **programar → activar → cerrar** (manual o automático por horario) → **proclamar delegado**.
+- Abrir periodos de evaluación y evaluar él mismo al delegado (comentario obligatorio).
+- Ver resultados como **proyector de aula** y el resumen de evaluaciones (comentarios anonimizados).
+
+**Administrador — administra globalmente**
+
+- Todo lo anterior sobre cualquier sección.
+- Activar/desactivar cuentas, altas y bajas de matrículas, asignación de docentes.
+- Consultar la **auditoría electoral** inmutable de cualquier elección.
+
+Transversal a los tres roles: inicio de sesión único con contraseñas cifradas (Argon2id), sesión revocable, verificación de correo, control de acceso por rol y pertenencia en cada endpoint, y registro de auditoría de todo el ciclo electoral.
+
+---
+
+## Tecnologías
+
+
+| Componente    | Tecnología                                                                          |
+| ------------- | ----------------------------------------------------------------------------------- |
+| Backend       | Node.js + Express 4 + TypeScript estricto, Zod (validación)                         |
+| Base de datos | PostgreSQL en Supabase (funciones `SECURITY DEFINER`, roles de mínimos privilegios) |
+| Frontend      | React + Vite                                                                        |
+| Tiempo real   | Supabase Realtime Broadcast (resultados en vivo con tickets efímeros)               |
+| Correo        | Resend (verificación de cuentas)                                                    |
+| Contraseñas   | Argon2id                                                                            |
+| Pruebas       | Vitest (unitarias + integración)                                                    |
+
 
 ---
 
 ## Arquitectura por capas
 
-La aplicación se organizará mediante una arquitectura por capas. Cada capa tendrá una responsabilidad definida y colaborará con las demás para atender las funciones del sistema.
-
-> [!NOTE]
-> Esta es la arquitectura prevista para el proyecto; su descripción no significa que todas sus partes ya estén implementadas.
+El backend sigue una **arquitectura por capas** con dependencias en una sola dirección, verificada automáticamente con dependency-cruiser (`npm run deps:check`):
 
 ```mermaid
 flowchart TD
-    A["Capa de presentación"] --> B["Capa de aplicación y negocio"]
-    B --> C["Capa de acceso a datos"]
+    A["Capa de presentación<br>(rutas, DTOs Zod, middlewares)"] --> B["Capa de aplicación y negocio<br>(casos de uso, políticas, servicios)"]
+    B --> C["Capa de acceso a datos<br>(repositorios, único lugar con SQL)"]
+    C --> D["PostgreSQL en Supabase"]
     C -.->|respuesta| B
     B -.->|respuesta| A
 ```
 
-### Capa de presentación
-
-Es el punto de interacción con las personas usuarias. Recibe sus solicitudes y presenta las respuestas de la aplicación. También verifica, según corresponda, quién está usando el sistema y qué acciones puede realizar.
-
-### Capa de aplicación y negocio
-
-Coordina las actividades de VoteSecure y aplica las reglas que dan sentido a sus procesos. Aquí se organizan las funciones relacionadas con las cuentas y el acceso, la gestión electoral, las candidaturas, la votación, los resultados, la auditoría y la evaluación de delegados.
-
-Esta capa protege reglas como la elegibilidad para participar, el voto único por elección y la relación entre cada elección y su curso o sección. También coordina procesos que deben conservar un resultado coherente, como el cierre de una elección y la publicación de sus resultados.
-
-### Capa de acceso a datos
-
-Permite consultar y conservar la información que necesita la aplicación. Su responsabilidad es mantener los datos relacionados con las cuentas, el contexto académico, las elecciones, las candidaturas, la participación, los resultados y los registros de auditoría.
-
-### Cómo colaboran las capas
-
-Cuando una persona realiza una acción, la capa de presentación recibe la solicitud; la capa de aplicación y negocio comprueba las reglas y coordina el proceso; y la capa de acceso a datos consulta o registra la información necesaria. Luego, la respuesta vuelve a la persona a través de la capa de presentación.
+- **Presentación** (`backend/src/presentation`): recibe las solicitudes HTTP, valida la entrada con Zod y verifica quién usa el sistema y qué puede hacer (sesión, rol, CSRF).
+- **Aplicación y negocio** (`backend/src/application`): aplica las reglas del proceso electoral — elegibilidad, voto único, relación elección-sección, cierre coherente y publicación de resultados — y coordina los servicios técnicos (correo, tiempo real, planificador).
+- **Acceso a datos** (`backend/src/data`): consulta y conserva la información. Opera con el rol de mínimos privilegios `votesecure_api`; la lógica electoral crítica vive en funciones `SECURITY DEFINER` de la propia base de datos, que garantizan la atomicidad del voto y la inmutabilidad de resultados y auditoría.
 
 <details>
-<summary><b>Ver ejemplo: emisión de un voto y cierre de una elección</b></summary>
+<summary><b>Ver ejemplo: emisión de un voto</b></summary>
 <br>
 
-Por ejemplo, al emitir un voto, el sistema comprueba que la elección esté habilitada y que la persona pueda participar. Después registra la participación respetando el voto único y la confidencialidad. Al finalizar una elección, coordina el cierre y la publicación de resultados, conservando la trazabilidad correspondiente.
+Al votar, la capa de presentación valida la sesión, el rol y la entrada; la de negocio comprueba la habilitación y la ventana de votación; y la de datos invoca `registrar_voto`, que en **una sola transacción** bloquea la fila del padrón, marca la participación e inserta el voto **sin guardarlo vinculado a la identidad del votante** — el doble voto es estructuralmente imposible.
 
 </details>
 
 ---
 
+## Cómo ejecutar el proyecto
+
+**Requisitos:** Node.js 22, un proyecto de Supabase con el esquema aplicado.
+
+### Backend
+
+```bash
+cd backend
+npm ci                      # instalar dependencias
+npm run db:aplicar          # aplicar el esquema SQL a la base de datos
+npm run admin:provisionar -- --correo <correo> --nombre <nombre> --contrasena <clave 15+>
+                            # crear el administrador (única vía; envía verificación por correo)
+npm run seed:demo -- --contrasena <clave 15+>   # (opcional) datos de demostración
+npm run dev                 # servidor de desarrollo en http://localhost:3000
+```
+
+Otras herramientas útiles:
+
+
+| Comando                               | Qué hace                                           |
+| ------------------------------------- | -------------------------------------------------- |
+| `npm test`                            | Pruebas unitarias + de integración                 |
+| `npm run lint` / `npm run deps:check` | Estilo y verificación de la arquitectura por capas |
+| `npm run build` / `npm start`         | Compilar TypeScript y ejecutar en producción       |
+| `npm run smoke`                       | Recorrer el flujo electoral completo con rollback  |
+| `npm run demo:limpiar`                | Eliminar los datos de demostración                 |
+
+
+El backend se configura con variables de entorno (`.env`): `DATABASE_API_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `REALTIME_CANAL_SECRETO`, `FRONTEND_URL`, `RESEND_API_KEY`, entre otras — detalle completo en `docs/MANUAL_BACKEND.md` §10.
+
+### Frontend
+
+```bash
+cd frontend
+npm ci
+npm run dev      # http://localhost:5173 (redirige /api al backend local)
+npm run build    # compilación de producción
+```
+
+Solo requiere `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `frontend/.env.local` (plantilla en `frontend/.env.example`).
+
+---
+
+## Despliegue
+
+La aplicación está desplegada y funcionando en producción:
+
+
+| Componente    | Plataforma               | Detalle                                                                                                   |
+| ------------- | ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Backend       | **Render** (Web Service) | Auto-deploy en push a `main`; build `npm ci --include=dev && npm run build`; health check en `/api/salud` |
+| Frontend      | **Cloudflare Pages**     | `votesecureapp.com`, sirve la SPA y consume la API                                                        |
+| Base de datos | **Supabase**             | PostgreSQL en `us-east-1`, con respaldos automáticos                                                      |
+
+
+El dominio `api.votesecureapp.com` apunta al backend; frontend y API se comunican con cookies de sesión (`SameSite`) y CSRF. 
+
+---
+
 ## Principios del proyecto
 
-| Principio | Descripción |
-|---|---|
-| **Confidencialidad** | Proteger la identidad de las personas votantes y mantenerla separada de la opción elegida. |
-| **Participación válida** | Permitir votar únicamente a quienes estén habilitados y evitar más de un voto por persona en una misma elección. |
-| **Integridad** | Conservar la coherencia de la información y de los resultados del proceso electoral. |
-| **Trazabilidad** | Registrar los eventos relevantes para facilitar el seguimiento de las acciones realizadas. |
-| **Organización académica** | Vincular los procesos electorales y las evaluaciones con sus cursos, secciones y periodos correspondientes. |
+
+| Principio                  | Descripción                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Confidencialidad**       | El voto es anónimo por diseño: la tabla `votos` no guarda identidad y el rol de la API no puede leerla.              |
+| **Participación válida**   | Solo vota quien está habilitado en el padrón congelado; el doble voto es estructuralmente imposible.                 |
+| **Integridad**             | Los resultados publicados son una instantánea inmutable; el cierre exige consistencia entre participaciones y votos. |
+| **Trazabilidad**           | Todo el ciclo electoral queda registrado en una auditoría inmutable gestionada por la base de datos.                 |
+| **Organización académica** | Elecciones y evaluaciones vinculadas a cursos, secciones y periodos académicos.                                      |
+
 
 ---
 
@@ -93,10 +180,11 @@ Por ejemplo, al emitir un voto, el sistema comprueba que la elección esté habi
 
 Integrantes del grupo de desarrollo del proyecto VoteSecure:
 
-| | Integrante | GitHub |
-|:---:|---|---|
-| <img src="https://github.com/Johan409IA.png" width="50" alt="Johan"> | **Johan Castillon Ruiz** | [Perfil](https://github.com/Johan409IA) |
+
+|                                                                           | Integrante                 | GitHub                                    |
+| :-------------------------------------------------------------------------: | -------------------------- | ----------------------------------------- |
+| <img src="https://github.com/Johan409IA.png" width="50" alt="Johan">      | **Johan Castillon Ruiz**   | [Perfil](https://github.com/Johan409IA)   |
 | <img src="https://github.com/JhonatanNav6.png" width="50" alt="Jhonatan"> | **Jhonatan Navarro Lopez** | [Perfil](https://github.com/JhonatanNav6) |
-| <img src="https://github.com/Yeraldinn-R.png" width="50" alt="Tatiana"> | **Tatiana Rojas Caldas** | [Perfil](https://github.com/Yeraldinn-R) |
-| <img src="https://github.com/eltiton0-0.png" width="50" alt="Elton"> | **Elton Vacas Neyra** | [Perfil](https://github.com/eltiton0-0) |
-| <img src="https://github.com/tk27jp.png" width="50" alt="Dalia"> | **Dalia Pariachi Herrera** | [Perfil](https://github.com/tk27jp) |
+| <img src="https://github.com/Yeraldinn-R.png" width="50" alt="Tatiana">   | **Tatiana Rojas Caldas**   | [Perfil](https://github.com/Yeraldinn-R)  |
+| <img src="https://github.com/eltiton0-0.png" width="50" alt="Elton">      | **Elton Vacas Neyra**      | [Perfil](https://github.com/eltiton0-0)   |
+| <img src="https://github.com/tk27jp.png" width="50" alt="Dalia">          | **Dalia Pariachi Herrera** | [Perfil](https://github.com/tk27jp)       |
