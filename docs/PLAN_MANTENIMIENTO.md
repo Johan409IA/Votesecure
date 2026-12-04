@@ -116,3 +116,73 @@ Otras fuentes de diagnóstico:
 - Violaciones de las reglas de `votesecure_api` (intentos de lectura de `votos` o escritura en `eventos_auditoria` bloqueados por Postgres → aparecen como errores SQL en logs).
 - Discrepancias `participantes` vs `votos` al cierre de una elección (el cierre exige igualdad; un desfase es un incidente a investigar).
 - Fallos del envío de correos (Resend) en el registro de usuarios.
+
+---
+
+## 4. El ciclo de monitoreo: recolectar, guardar, mostrar, avisar y actuar
+
+Monitorear **no es una revisión de una sola vez: es un ciclo que se repite**. Aplicado a VoteSecure, cada paso del ciclo se apoya en las herramientas que el proyecto ya tiene:
+
+### 1. Recolectar — la aplicación y el equipo generan registros y métricas
+
+El propio backend genera la materia prima del monitoreo en cada petición y cada operación:
+
+- Los **logs de pino** en sus tres niveles (`INFO` / `WARN` / `ERROR`): access log de cada petición HTTP (con `requestId`, método, ruta, código de estado y duración), eventos de negocio y errores con stack trace.
+- Las **métricas derivadas de esos logs**: duración de las peticiones (`duracionMs`, con aviso `WARN` al superar 1 000 ms), proporción de respuestas 5xx, rechazos por rate limit o CSRF.
+- La **tabla `eventos_auditoria`**: el registro electoral (activación, cancelación, cierre/publicación) generado por la base de datos.
+- El **health check** `/api/salud`, consultado periódicamente por Render.
+
+### 2. Guardar — los datos se almacenan para revisarlos después
+
+- **Render** captura toda la salida estándar del backend y la conserva en su panel con búsqueda, según la retención del plan contratado.
+- **`eventos_auditoria`** vive en PostgreSQL con triggers de inmutabilidad: es el almacenamiento permanente y confiable de la evidencia electoral, fuera del alcance de la aplicación.
+- Los **respaldos de Supabase** protegen el histórico de datos ante pérdida o desastre.
+
+### 3. Mostrar — un tablero o reporte muestra los valores
+
+- El **panel de Logs de Render** es el tablero principal: permite filtrar por nivel (`error`/`warn`), texto (ej. `requestId`) y rango de tiempo — exactamente la vista que usa la rutina de revisión de la sección 3.
+- El **dashboard del servicio en Render** muestra el estado general: si el health check está en verde, los despliegues recientes y los reinicios del servicio.
+- Sobre `eventos_auditoria` se pueden generar **reportes por consulta SQL** (ej. elecciones cerradas con inconsistencias, historial de una elección).
+
+### 4. Avisar — una alerta llega cuando un valor pasa su límite
+
+Los avisos del proyecto se apoyan en los umbrales ya definidos:
+
+- **Health check en rojo:** si `/api/salud` deja de responder, Render marca el servicio como no sano y notifica — es la alerta de disponibilidad.
+- **Fallos de despliegue:** Render avisa cuando un deploy falla o reinicia inesperadamente.
+- **Umbrales de la aplicación:** una petición que supera 1 000 ms genera `WARN Peticion lenta`; una discrepancia `participantes ≠ votos` al cerrar una elección aborta el cierre — y si ocurre, es un incidente que exige revisión inmediata; lo mismo vale para un `ERROR` en los logs.
+
+### 5. Actuar — el equipo corrige el problema y vuelve a observar
+
+- Corregir siguiendo la rutina de la sección 3.2: correlacionar con `requestId`, contrastar con `eventos_auditoria`, aplicar el arreglo y verificarlo.
+- Si el problema lo introdujo un despliegue reciente, **revertir el commit en `main`** para restaurar la versión anterior (sección 2.3).
+- Desplegar la corrección y **volver al paso 1**: los nuevos logs y el health check en verde confirman que el problema quedó resuelto — y el ciclo continúa.
+
+> **En resumen:** recolectar (pino + auditoría + health check) → guardar (Render + PostgreSQL) → mostrar (panel de Render + reportes) → avisar (health check, fallos de deploy, umbrales WARN/ERROR) → actuar (corregir, verificar y volver a observar). Cada vuelta del ciclo deja el sistema mejor conocido y más estable.
+
+---
+
+## 5. Plan de monitoreo: qué vigilamos, dónde se registra y quién responde
+
+El plan muestra **qué vigilaremos, cómo lo registraremos y quién responde**. Cada fila tiene un límite claro de alerta y una persona responsable con nombre:
+
+| # | Qué vigilamos | Dónde se registra | Límite de la alerta | Quién responde |
+|---|---|---|---|---|
+| 1 | **Disponibilidad de la API** (backend en Render) | Health check `/api/salud` + dashboard de Render | Sin respuesta durante más de 1 min | **Johan Castillon Ruiz** |
+| 2 | **Tiempo de respuesta** de las peticiones | Log del servidor (`WARN Peticion lenta` en el access log, umbral 1 000 ms) | Más de 2 s sostenidos durante 5 min, o `Peticion lenta` en más del 10 % de las peticiones | **Jhonatan Navarro Lopez** |
+| 3 | **Aparición de `ERROR`** en la aplicación (errores no controlados, fallos del planificador) | Log de la aplicación (panel de Logs de Render, nivel `error`) | Más de 1 `ERROR` por minuto, o cualquier error nuevo tras un despliegue | **Tatiana Rojas Caldas** |
+| 4 | **Fallos del envío de correos** (Resend) en registro y verificación | Log de la aplicación (`application/services/mail.ts` registra el fallo) | Más de 3 fallos de envío en 1 hora | **Elton Vacas Neyra** |
+| 5 | **Consistencia del proceso electoral** (cierre con `participantes ≠ votos`, violaciones de las reglas de `votesecure_api`) | Log del planificador + tabla `eventos_auditoria` (reporte por SQL) | Cualquier ocurrencia: es un incidente inmediato | **Dalia Pariachi Herrera** |
+
+**Criterios que cumple la tabla:** cada fila tiene un **límite claro** (un tiempo máximo, una frecuencia o una regla de "cualquier ocurrencia"), y cada alerta tiene una **persona responsable con nombre**, que ejecuta el paso "Actuar" del ciclo de monitoreo (sección 4): investigar con el `requestId`, corregir, verificar y volver a observar.
+
+### Buenas prácticas de monitoreo aplicadas al proyecto
+
+Un buen monitoreo registra lo necesario, **no expone datos** y **no llena el disco**:
+
+1. **Registramos lo importante:** cada inicio de sesión, cambio de contraseña, voto emitido (vía auditoría), activación/cierre de elecciones y todos los errores quedan en los logs o en `eventos_auditoria`.
+2. **Usamos los niveles correctos:** `INFO` (operación normal), `WARN` (anormal pero recuperable, ej. `Peticion lenta`) y `ERROR` (requiere revisión) — definidos en la sección 3.1.
+3. **No escribimos contraseñas ni datos personales en los registros:** los logs nunca incluyen contraseñas, hashes, tokens, cookies ni la identidad de quien votó; el voto es anónimo por diseño y la auditoría nunca vincula votante con voto — el monitoreo respeta esa misma regla.
+4. **Definimos un límite y una alerta clara para cada métrica:** es la tabla de arriba (tiempo de respuesta, disponibilidad, frecuencia de errores, consistencia electoral).
+5. **Borramos o archivamos los registros viejos:** los logs de aplicación se rigen por la retención del plan de Render (no llenan disco propio); `eventos_auditoria` es la excepción deliberada: como evidencia electoral se conserva de forma permanente e inmutable.
+6. **Asignamos una persona responsable de cada alerta:** la columna "Quién responde" de la tabla; su deber es atender el aviso y ejecutar el ciclo hasta cerrarlo.

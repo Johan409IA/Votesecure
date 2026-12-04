@@ -11,7 +11,6 @@ La aplicación **funciona completa** — tiene un **backend en TypeScript** (Nod
 | ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Backend       | ✅ Operativo     | Node.js + Express 4 + **TypeScript** estricto en `backend/src`, arquitectura por capas (presentación → aplicación → datos)                                                                                                                         |
 | Base de datos | ✅ Conectada     | **PostgreSQL (Supabase)**; el backend opera con el rol de mínimos privilegios `votesecure_api` (`SET LOCAL ROLE` en cada transacción, `backend/src/data/db.ts`) y la lógica electoral crítica vive en funciones `SECURITY DEFINER` de la propia BD |
-| Frontend      | ✅ Operativo     | React + Vite desplegado en Cloudflare Pages (`votesecureapp.com`), consumiendo la API en `api.votesecureapp.com`                                                                                                                                   |
 | Despliegue    | ✅ En producción | Backend en Render con health check `/api/salud`                                                                                                                                                                                                    |
 
 
