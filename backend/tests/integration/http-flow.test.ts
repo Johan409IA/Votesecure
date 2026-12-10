@@ -190,6 +190,14 @@ describe.skipIf(!CONNECTION_AVAILABLE)(
         const found = cookies.find((cookie) => cookie.startsWith(`${name}=`));
         return found ? (found.split(';')[0] ?? '') : '';
       };
+      // La cookie CSRF lleva Domain con el dominio del FRONTEND_URL para que
+      // document.cookie del frontend (que vive en ese dominio, no en el
+      // subdominio de la API) pueda leerla: sin Domain el doble envio CSRF
+      // rompe en produccion (403 en toda mutacion con sesion).
+      const csrfRaw = cookies.find((cookie) => cookie.startsWith('votecure_csrf='));
+      expect(csrfRaw?.toLowerCase()).toContain(
+        `domain=${new URL(env.FRONTEND_URL).hostname.toLowerCase()}`
+      );
       return {
         cookie: [value('votecure_sesion'), value('votecure_csrf')].join('; '),
         csrf: (value('votecure_csrf').split('=')[1] ?? '')

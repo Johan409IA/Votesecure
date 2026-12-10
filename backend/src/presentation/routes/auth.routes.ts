@@ -36,6 +36,12 @@ function toPublicUser(user: SessionUser): {
 export function createAuthRoutes(ctx: ApiContext): Router {
   const router = Router();
 
+  // Atributos de cookies derivados del FRONTEND_URL (F-010): Secure del
+  // esquema y dominio para la cookie CSRF (ver comentario en /auth/login).
+  const frontendUrl = new URL(ctx.env.FRONTEND_URL);
+  const secureCookies = frontendUrl.protocol === 'https:';
+  const csrfDomain = frontendUrl.hostname;
+
   router.post('/auth/registro', registerRateLimit, validate(registerSchema), async (req, res, next) => {
     try {
       await auth.registerUser(
@@ -79,9 +85,11 @@ export function createAuthRoutes(ctx: ApiContext): Router {
         { email: req.body.correo, password: req.body.contrasena },
         ctx.env.SESION_TTL_HORAS
       );
-      // F-010: Secure se deriva del esquema del frontend (y en produccion
-      // FRONTEND_URL es https por validacion), nunca de un valor por defecto.
-      const secureCookies = new URL(ctx.env.FRONTEND_URL).protocol === 'https:';
+      // El frontend vive en el dominio del FRONTEND_URL y la API en un
+      // subdominio: una cookie sin Domain es host-only y document.cookie del
+      // frontend no la puede leer, rompiendo el doble envio CSRF (403 en toda
+      // mutacion con sesion). La de sesion sigue host-only: solo hace falta
+      // viajar al host de la API.
       const maxAge = ctx.env.SESION_TTL_HORAS * 60 * 60 * 1000;
       res.cookie(SESSION_COOKIE_NAME, session.sessionToken, {
         httpOnly: true,
@@ -95,7 +103,8 @@ export function createAuthRoutes(ctx: ApiContext): Router {
         secure: secureCookies,
         sameSite: 'lax',
         maxAge,
-        path: '/'
+        path: '/',
+        domain: csrfDomain
       });
       res.json({ usuario: toPublicUser(session.user) });
     } catch (error) {
@@ -107,7 +116,7 @@ export function createAuthRoutes(ctx: ApiContext): Router {
     try {
       await auth.logout(req.user!.id);
       res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
-      res.clearCookie(CSRF_COOKIE_NAME, { path: '/' });
+      res.clearCookie(CSRF_COOKIE_NAME, { path: '/', domain: csrfDomain });
       res.json({ mensaje: 'Sesion cerrada' });
     } catch (error) {
       next(error);
@@ -128,7 +137,7 @@ export function createAuthRoutes(ctx: ApiContext): Router {
           req.body.contrasenaNueva
         );
         res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
-        res.clearCookie(CSRF_COOKIE_NAME, { path: '/' });
+        res.clearCookie(CSRF_COOKIE_NAME, { path: '/', domain: csrfDomain });
         res.json({ mensaje: 'Contrasena actualizada' });
       } catch (error) {
         next(error);
